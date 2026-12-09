@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecureLedger</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="/"><svg aria-hidden="true" width="29" height="29" viewBox="0 0 32 32" fill="currentColor"><path d="M16 1 30 8 16 15 2 8zm-14 11 14 7 14-7v5l-14 7-14-7zm0 9 14 7 14-7v4l-14 7-14-7z"/></svg>SecureLedger</a>
+      <div class="header-actions">
+        <button type="button" class="quiet" id="switch-mode">Reviewer console</button>
+        <button type="button" class="quiet" id="sign-out" hidden>Sign out</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <div id="feedback" role="status" aria-live="polite" hidden></div>
+    <section id="welcome" hidden>
+      <div class="intro">
+        <h1><span>Trade crypto</span><br>and stocks</h1>
+        <p>Practice trading and sending payments in rupees. No real money is involved.</p>
+        <form id="create-account">
+          <input id="owner-name" aria-label="Display name" name="owner_name" minlength="2" maxlength="80" placeholder="Display name" required>
+          <button type="submit">Create practice account</button>
+        </form>
+        <details class="returning">
+          <summary>Already have an account? <span>Sign in</span></summary>
+          <form id="account-login">
+            <input id="access-key" aria-label="Account access key" placeholder="Account access key" name="key" type="password" required>
+            <button type="submit" class="secondary">Sign in</button>
+          </form>
+        </details>
+      </div>
+      <section class="market-board" aria-label="Practice markets">
+        <nav class="market-tabs" aria-label="Filter markets">
+          <button data-market="all" aria-pressed="true">Markets</button>
+          <button data-market="Crypto" aria-pressed="false">Crypto</button>
+          <button data-market="Stock" aria-pressed="false">Stocks</button>
+        </nav>
+        <div class="market-labels"><span>Asset</span><span>Price (INR)</span></div>
+        <ul id="market-list">Loading prices…</ul>
+        <small id="market-source"></small>
+      </section>
+    </section>
+
+    <section id="reviewer-login" class="card auth-card" hidden>
+      <h1>Reviewer console</h1>
+      <form id="admin-login">
+        <label for="reviewer-key">Reviewer access key</label>
+        <input id="reviewer-key" name="key" type="password" required>
+        <button type="submit">Open review queue</button>
+      </form>
+    </section>
+
+    <section id="workspace" hidden>
+      <div class="workspace-heading">
+        <div>
+          <p class="eyebrow">Practice account</p>
+          <h1 id="greeting"></h1>
+          <button id="copy-id" type="button" class="text-action">Copy account ID</button>
+        </div>
+        <div class="balance">
+          <span>Available balance</span>
+          <strong id="balance">₹0.00</strong>
+        </div>
+      </div>
+      <details class="key-panel" id="key-panel">
+        <summary>Account access key</summary>
+        <p>Save this key to sign in again. Anyone with the key can access this account.</p>
+        <input id="saved-key" type="password" aria-label="Your account access key" autocomplete="off" readonly>
+        <div class="actions">
+          <button class="secondary" id="copy-key" type="button">Copy access key</button>
+          <button class="secondary" id="show-key" type="button" aria-controls="saved-key">Show key</button>
+          <span id="copy-status" role="status"></span>
+        </div>
+      </details>
+      <nav class="tabs" aria-label="Account workspace">
+        <button type="button" data-view="payments" aria-pressed="true">Payments</button>
+        <button type="button" data-view="trading" aria-pressed="false">Paper trading</button>
+        <button type="button" data-view="history" aria-pressed="false">Activity</button>
+        <button type="button" data-view="verification" aria-pressed="false">Verification</button>
+      </nav>
+
+      <div id="kyc-banner" class="notice">
+        <span id="kyc-banner-text"></span>
+        <button class="text-action" type="button" data-view="verification">Open verification</button>
+      </div>
+
+      <div class="grid" id="payments" data-panel>
+        <article class="card">
+          <h2>Send a payment</h2>
+          <p>Use the account ID of another verified practice account.</p>
+          <form id="transfer">
+            <label for="recipient">Recipient account ID</label>
+            <input id="recipient" name="to_account" pattern="[a-f0-9]{10,32}" required>
+            <label for="payment-amount">Amount in rupees</label>
+            <input id="payment-amount" name="amount_rupees" type="number" inputmode="decimal" step=".01" min=".01" max="10000000" placeholder="0.00" required>
+            <button type="submit" data-verified>Send payment</button>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Add practice funds</h2>
+          <p>Your practice balance covers both payments and paper trades.</p>
+          <form id="deposit">
+            <label for="deposit-amount">Amount in rupees</label>
+            <input id="deposit-amount" name="amount_rupees" type="number" inputmode="decimal" step=".01" min=".01" max="10000000" value="50000" required>
+            <button type="submit" class="secondary" data-verified>Add funds</button>
+          </form>
+        </article>
+      </div>
+
+      <div class="grid" id="trading" data-panel hidden>
+        <article class="card">
+          <h2>Place a paper trade</h2>
+          <form id="trade">
+            <label for="asset">Asset</label>
+            <select id="asset" name="symbol" required></select>
+            <p class="quote" id="quote" aria-live="polite"></p>
+            <div class="form-row">
+              <div><label for="side">Side</label><select id="side" name="side"><option>BUY</option><option>SELL</option></select></div>
+              <div><label for="quantity">Quantity</label><input id="quantity" name="quantity" type="number" step=".000001" min=".000001" max="100000" value="1" required></div>
+            </div>
+            <button type="submit" data-verified>Submit paper trade</button>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Portfolio</h2>
+          <div id="portfolio"></div>
+        </article>
+      </div>
+
+      <div class="grid" id="history" data-panel hidden>
+        <article class="card">
+          <h2>Account activity</h2>
+          <div id="activity-list"></div>
+        </article>
+        <article class="card">
+          <h2>Disputes</h2>
+          <div id="dispute-list"></div>
+          <form id="dispute-form" class="form-divider" hidden>
+            <input type="hidden" name="activity_id">
+            <label for="dispute-description">Describe what happened</label>
+            <textarea id="dispute-description" name="description" required minlength="5" maxlength="1000" rows="4"></textarea>
+            <button type="submit">File dispute</button>
+          </form>
+        </article>
+      </div>
+
+      <article class="card narrow" id="verification" data-panel hidden>
+        <h2>Identity verification</h2>
+        <p id="verification-status"></p>
+        <div id="kyc-options">
+          <p>Submit a fictional profile for the reviewer to approve, or upload sample images to demonstrate document review.</p>
+          <button type="button" id="sample-kyc">Submit fictional profile</button>
+          <form id="kyc-form" class="form-divider">
+            <label for="kyc-document">Sample ID image</label>
+            <input id="kyc-document" name="document" type="file" accept="image/jpeg,image/png" required>
+            <label for="kyc-selfie">Sample selfie image</label>
+            <input id="kyc-selfie" name="selfie" type="file" accept="image/jpeg,image/png" required>
+            <button type="submit" class="secondary">Submit images</button>
+          </form>
+        </div>
+      </article>
+    </section>
+
+    <section id="reviewer" hidden>
+      <div class="workspace-heading">
+        <h1>Reviewer console</h1>
+        <div class="actions reviewer-heading-actions">
+          <button type="button" id="setup-demo">Set up demo</button>
+          <button type="button" class="secondary" id="refresh-review">Refresh queues</button>
+        </div>
+      </div>
+      <label for="review-scope">Accounts to review</label>
+      <select id="review-scope">
+        <option value="">All accounts</option>
+      </select>
+      <section class="card demo-scenario" id="demo-scenario" aria-labelledby="demo-scenario-title" hidden>
+        <div>
+          <h2 id="demo-scenario-title">Demo cases</h2>
+          <p id="demo-balance"></p>
+        </div>
+        <div class="actions" id="demo-links"></div>
+      </section>
+      <nav class="review-nav" aria-label="Reviewer sections">
+        <button type="button" data-review-section="kyc" aria-pressed="true">User identities <span id="kyc-count">0</span></button>
+        <button type="button" data-review-section="activity" aria-pressed="false">Flagged activity <span id="activity-count">0</span></button>
+        <button type="button" data-review-section="disputes" aria-pressed="false">Disputes <span id="disputes-count">0</span></button>
+        <button type="button" data-review-section="ledger" aria-pressed="false">Ledger integrity</button>
+      </nav>
+      <p class="queue-hint" id="queue-hint">Counts show pending cases.</p>
+      <div class="review-workspace" id="review-workspace">
+        <section class="card review-queue" aria-labelledby="review-list-title">
+          <h2 id="review-list-title">User identities</h2>
+          <label for="review-search">Search cases</label>
+          <input id="review-search" type="search" autocomplete="off">
+          <div id="review-filter-group">
+            <label for="review-filter">Status</label>
+            <select id="review-filter">
+              <option value="all">All cases</option>
+              <option value="open">Needs action</option>
+              <option value="closed">Closed</option>
+            </select>
+          </div>
+          <div id="identity-filter-group" hidden>
+            <label for="identity-filter">Verification status</label>
+            <select id="identity-filter">
+              <option value="all">All accounts</option>
+              <option value="PENDING">Pending</option>
+              <option value="VERIFIED">Verified</option>
+              <option value="REJECTED">Rejected</option>
+              <option value="UNSUBMITTED">Not submitted</option>
+            </select>
+          </div>
+          <p class="review-list-count" id="review-list-count" aria-live="polite"></p>
+          <ul class="review-list" id="review-list"></ul>
+        </section>
+        <section class="card review-case" id="review-case" aria-label="Selected case" tabindex="-1"></section>
+      </div>
+      <div class="review-workspace" id="review-ledger" hidden>
+        <section class="card">
+          <h2>Ledger integrity</h2>
+          <p>Verify the signatures and links between audit records, or create a checkpoint for new entries.</p>
+          <div class="actions">
+            <button type="button" id="verify-ledger">Verify ledger</button>
+            <button type="button" class="secondary" id="checkpoint">Create checkpoint</button>
+          </div>
+          <p class="notice ledger-message" id="ledger-message" role="status" hidden></p>
+          <details id="ledger-details" hidden>
+            <summary>Technical details</summary>
+            <pre id="ledger-result"></pre>
+          </details>
+        </section>
+        <section class="card">
+          <h2>Find an audit trail</h2>
+          <p>Use the reference copied from a payment, trade, or deposit in Activity.</p>
+          <form id="audit-lookup">
+            <label for="audit-reference">Activity reference</label>
+            <input id="audit-reference" name="activity_id" minlength="32" maxlength="32" pattern="[a-f0-9]{32}" spellcheck="false" required>
+            <button type="submit" class="secondary">Find audit trail</button>
+          </form>
+        </section>
+      </div>
+    </section>
+  </main>
+  <dialog id="draft-dialog">
+    <form method="dialog"><button class="quiet dialog-close" aria-label="Close complaint draft">Close</button></form>
+    <h2>Complaint draft</h2>
+    <pre id="draft-text"></pre>
+    <button type="button" class="secondary" id="download-draft">Download text</button>
+  </dialog>
+  <dialog id="audit-dialog" aria-labelledby="audit-title">
+    <form method="dialog"><button class="quiet dialog-close" aria-label="Close audit trail">Close</button></form>
+    <h2 id="audit-title">Activity audit trail</h2>
+    <p id="audit-summary"></p>
+    <code id="audit-id"></code>
+    <p id="audit-integrity" class="notice"></p>
+    <ol id="audit-events" class="audit-events"></ol>
+  </dialog>
+</body>
+</html>

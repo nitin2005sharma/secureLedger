@@ -1,0 +1,13 @@
+fastapi==0.165.2
+uvicorn==0.55.0
+pydantic==2.14.4
+xgboost==3.4.1
+scikit-learn==1.9.1
+pandas==3.1.2
+numpy==2.5.5
+PyNaCl==1.6.2
+httpx==0.29.0
+yfinance==1.8.0
+Pillow==12.3.0
+opencv-python-headless==4.14.0.94
+python-multipart==0.0.34

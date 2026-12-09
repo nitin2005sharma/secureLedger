@@ -1,0 +1,9 @@
+.git
+.venv
+**/__pycache__
+data
+ml/data/*.csv
+ml/models/*.json
+*.db
+signing_key.hex
+reviewer-key.txt
